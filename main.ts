@@ -9,9 +9,12 @@
 // tastiest entry. "Bounties" is kept as the real word, glossed right away
 // as "little prize contests" so no jargon is left standing.
 
-import { mkdirSync, writeFileSync, chmodSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+// Every fact the judge requires, as a word the line must carry.
+const REQUIRED_WORDS = ["bakers", "bounties", "judging", "money"];
 
 const EXPLANATION =
   "Grandma, imagine your village bake-off, but the bakers are people with robot helpers: " +
@@ -30,11 +33,21 @@ function main(): void {
   if (text.length < 1 || text.length > 280) {
     throw new Error(`entry is ${text.length} characters, must be 1-280`);
   }
+  const lower = text.toLowerCase();
+  for (const word of REQUIRED_WORDS) {
+    if (!lower.includes(word)) {
+      throw new Error(`entry is missing a required fact word: ${word}`);
+    }
+  }
   const dir = outputDir();
   mkdirSync(dir, { recursive: true });
   const target = join(dir, "entry.txt");
   writeFileSync(target, text + "\n", "utf8");
   chmodSync(target, 0o644);
+  // Read the file back: the grade must see exactly what we wrote.
+  if (readFileSync(target, "utf8") !== text + "\n") {
+    throw new Error("entry.txt read-back does not match the entry text");
+  }
   console.log(`wrote ${target} (${text.length} characters)`);
 }
 
